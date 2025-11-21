@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Yahoo Fantasy OAuth Callback</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .container {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 600px;
+            width: 100%;
+        }
+        h1 {
+            color: #430297;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .emoji {
+            font-size: 2em;
+        }
+        .success {
+            color: #28a745;
+        }
+        .error {
+            color: #dc3545;
+        }
+        .code-box {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            word-break: break-all;
+            margin: 20px 0;
+            border: 2px solid #e9ecef;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        .instructions {
+            background: #fff3cd;
+            padding: 20px;
+            border-radius: 10px;
+            border-left: 4px solid #ffc107;
+            margin: 20px 0;
+        }
+        .instructions ol {
+            margin-left: 20px;
+            margin-top: 10px;
+        }
+        .instructions li {
+            margin: 8px 0;
+        }
+        button {
+            padding: 12px 30px;
+            background: #430297;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        button:hover {
+            background: #5a03c7;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(67, 2, 151, 0.3);
+        }
+        button:active {
+            transform: translateY(0);
+        }
+        .copied {
+            background: #28a745 !important;
+        }
+        .loading {
+            text-align: center;
+            color: #666;
+        }
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #430297;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div id="content">
+            <div class="loading">
+                <div class="spinner"></div>
+                <p>Processing authorization...</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const code = urlParams.get('code');
+        const error = urlParams.get('error');
+        const errorDescription = urlParams.get('error_description');
+        const fullUrl = window.location.href;
+        const contentDiv = document.getElementById('content');
+
+        setTimeout(() => {
+            if (error) {
+                contentDiv.innerHTML = `
+                    <h1><span class="emoji">❌</span> Authorization Failed</h1>
+                    <div class="instructions error">
+                        <h3>Error Details:</h3>
+                        <p><strong>Error:</strong> ${error}</p>
+                        <p><strong>Description:</strong> ${errorDescription || 'Unknown error occurred'}</p>
+                    </div>
+                    <p>Please close this window and try again.</p>
+                `;
+            } else if (code) {
+                contentDiv.innerHTML = `
+                    <h1><span class="emoji">🏀</span> Yahoo Fantasy OAuth</h1>
+                    <h2 class="success"><span class="emoji">✅</span> Authorization Successful!</h2>
+                    
+                    <div class="instructions">
+                        <h3>📋 Next Steps:</h3>
+                        <ol>
+                            <li>Click the button below to copy the authorization code</li>
+                            <li>Paste it into your Python script</li>
+                            <li>Complete the authentication process</li>
+                        </ol>
+                    </div>
+                    
+                    <h3>Authorization Code:</h3>
+                    <div class="code-box" id="codeBox">${code}</div>
+                    <button onclick="copyCode()" id="copyBtn">
+                        <span>📋</span> Copy Authorization Code
+                    </button>
+                    
+                    <details style="margin-top: 30px;">
+                        <summary style="cursor: pointer; color: #666; font-size: 14px;">
+                            🔍 Show Full URL
+                        </summary>
+                        <div class="code-box" style="margin-top: 10px; font-size: 12px;">
+                            ${fullUrl}
+                        </div>
+                    </details>
+                `;
+            } else {
+                contentDiv.innerHTML = `
+                    <h1><span class="emoji">⚠️</span> No Authorization Code</h1>
+                    <div class="instructions">
+                        <p>No authorization code was found in the URL.</p>
+                        <p>This page should be opened automatically after Yahoo authorization.</p>
+                    </div>
+                    <p><strong>Current URL:</strong></p>
+                    <div class="code-box">${fullUrl}</div>
+                `;
+            }
+        }, 500);
+
+        function copyCode() {
+            const code = document.getElementById('codeBox').textContent;
+            const btn = document.getElementById('copyBtn');
+            
+            navigator.clipboard.writeText(code).then(() => {
+                btn.classList.add('copied');
+                btn.innerHTML = '<span>✅</span> Copied!';
+                
+                setTimeout(() => {
+                    btn.classList.remove('copied');
+                    btn.innerHTML = '<span>📋</span> Copy Authorization Code';
+                }, 2000);
+            }).catch(err => {
+                alert('Failed to copy. Please select and copy manually.');
+            });
+        }
+    </script>
+</body>
+</html>
